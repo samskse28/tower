@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Idle Tower Builder</title>
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; }
+    body {
+      margin: 0; padding: 20px; background: #1a1a2e; color: #fff;
+      display: flex; flex-direction: column; align-items: center; min-height: 100vh;
+    }
+    .stats {
+      background: #16213e; padding: 15px 25px; border-radius: 12px;
+      text-align: center; margin-bottom: 20px; width: 100%; max-width: 400px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+    }
+    .money { font-size: 28px; font-weight: bold; color: #4ecca3; }
+    .income { font-size: 14px; color: #a2a8d3; margin-top: 4px; }
+    .controls {
+      display: flex; flex-direction: column; gap: 10px;
+      width: 100%; max-width: 400px; margin-bottom: 25px;
+    }
+    button {
+      padding: 12px 16px; border: none; border-radius: 8px; font-size: 16px;
+      font-weight: bold; cursor: pointer; transition: 0.2s; color: #1a1a2e;
+    }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-work { background: #ffd369; }
+    .btn-work:hover:not(:disabled) { background: #ffdf8e; }
+    .btn-build { background: #4ecca3; }
+    .btn-build:hover:not(:disabled) { background: #6fe3bd; }
+    .btn-upgrade { background: #3ec1d3; }
+    .btn-upgrade:hover:not(:disabled) { background: #63d1e0; }
+    .tower-container {
+      width: 220px; display: flex; flex-direction: column-reverse;
+      align-items: center; border-bottom: 8px solid #555; padding-top: 20px;
+    }
+    .floor {
+      width: 180px; height: 42px; background: #0f3460; border: 2px solid #e94560;
+      margin-bottom: 2px; display: flex; align-items: center; justify-content: space-around;
+      border-radius: 4px; animation: popIn 0.25s ease-out;
+    }
+    .window { width: 18px; height: 22px; background: #ffd369; border-radius: 2px; }
+    @keyframes popIn {
+      from { transform: scale(0.8); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="stats">
+    <div class="money">$<span id="money">10</span></div>
+    <div class="income">Доход: $<span id="income">0</span> / сек | Этажей: <span id="floorsCount">0</span></div>
+  </div>
+
+  <div class="controls">
+    <button class="btn-work" id="workBtn">Заработать вручную (+$<span id="clickPower">1</span>)</button>
+    <button class="btn-build" id="buildBtn">Построить этаж ($<span id="floorCost">10</span>)</button>
+    <button class="btn-upgrade" id="upgradeBtn">Улучшить доход этажей x1.5 ($<span id="upgradeCost">50</span>)</button>
+  </div>
+
+  <div class="tower-container" id="tower"></div>
+
+  <script>
+    // Состояние игры
+    let state = {
+      money: 10,
+      floors: 0,
+      floorCost: 10,
+      baseIncome: 2,
+      multiplier: 1,
+      upgradeCost: 50,
+      clickPower: 1
+    };
+
+    // Загрузка сохранения
+    const saved = localStorage.getItem('idleTowerSave');
+    if (saved) state = { ...state, ...JSON.parse(saved) };
+
+    const el = {
+      money: document.getElementById('money'),
+      income: document.getElementById('income'),
+      floorsCount: document.getElementById('floorsCount'),
+      clickPower: document.getElementById('clickPower'),
+      floorCost: document.getElementById('floorCost'),
+      upgradeCost: document.getElementById('upgradeCost'),
+      workBtn: document.getElementById('workBtn'),
+      buildBtn: document.getElementById('buildBtn'),
+      upgradeBtn: document.getElementById('upgradeBtn'),
+      tower: document.getElementById('tower')
+    };
+
+    function getIncomePerSec() {
+      return Math.floor(state.floors * state.baseIncome * state.multiplier);
+    }
+
+    function renderTower() {
+      el.tower.innerHTML = '';
+      // Отрисовываем до 30 последних этажей, чтобы не перегружать страницу
+      const visibleFloors = Math.min(state.floors, 30);
+      for (let i = 0; i < visibleFloors; i++) {
+        const floor = document.createElement('div');
+        floor.className = 'floor';
+        floor.innerHTML = '<div class="window"></div><div class="window"></div><div class="window"></div>';
+        el.tower.appendChild(floor);
+      }
+    }
+
+    function updateUI() {
+      el.money.textContent = Math.floor(state.money);
+      el.income.textContent = getIncomePerSec();
+      el.floorsCount.textContent = state.floors;
+      el.clickPower.textContent = state.clickPower;
+      el.floorCost.textContent = state.floorCost;
+      el.upgradeCost.textContent = state.upgradeCost;
+
+      el.buildBtn.disabled = state.money < state.floorCost;
+      el.upgradeBtn.disabled = state.money < state.upgradeCost;
+    }
+
+    // События кнопок
+    el.workBtn.addEventListener('click', () => {
+      state.money += state.clickPower;
+      updateUI();
+    });
+
+    el.buildBtn.addEventListener('click', () => {
+      if (state.money >= state.floorCost) {
+        state.money -= state.floorCost;
+        state.floors++;
+        state.floorCost = Math.floor(state.floorCost * 1.35);
+        renderTower();
+        updateUI();
+      }
+    });
+
+    el.upgradeBtn.addEventListener('click', () => {
+      if (state.money >= state.upgradeCost) {
+        state.money -= state.upgradeCost;
+        state.multiplier = +(state.multiplier * 1.5).toFixed(2);
+        state.upgradeCost = Math.floor(state.upgradeCost * 2.2);
+        state.clickPower = Math.ceil(state.clickPower * 1.5);
+        updateUI();
+      }
+    });
+
+    // Игровой цикл (10 тиков в секунду для плавности)
+    setInterval(() => {
+      state.money += getIncomePerSec() / 10;
+      updateUI();
+    }, 100);
+
+    // Автосохранение каждые 3 секунды
+    setInterval(() => {
+      localStorage.setItem('idleTowerSave', JSON.stringify(state));
+    }, 3000);
+
+    renderTower();
+    updateUI();
+  </script>
+</body>
+</html>
