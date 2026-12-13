@@ -1,136 +1,483 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Idle Tower Builder</title>
   <style>
-    * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; }
+    * {
+      box-sizing: border-box;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      user-select: none;
+    }
+
+    :root {
+      --sky-top: #4ea8de;
+      --sky-bottom: #b8e1ff;
+    }
+
     body {
-      margin: 0; padding: 20px; background: #1a1a2e; color: #fff;
-      display: flex; flex-direction: column; align-items: center; min-height: 100vh;
+      margin: 0;
+      min-height: 100vh;
+      color: #fff;
+      background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-bottom) 100%);
+      transition: background 0.8s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px;
+      overflow-x: hidden;
     }
-    .stats {
-      background: #16213e; padding: 15px 25px; border-radius: 12px;
-      text-align: center; margin-bottom: 20px; width: 100%; max-width: 400px;
-      box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+
+    .panel {
+      width: 100%;
+      max-width: 440px;
+      background: rgba(18, 28, 48, 0.86);
+      backdrop-filter: blur(6px);
+      border: 2px solid rgba(255, 255, 255, 0.16);
+      border-radius: 14px;
+      padding: 14px 18px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+      margin-bottom: 12px;
+      z-index: 2;
     }
-    .money { font-size: 28px; font-weight: bold; color: #4ecca3; }
-    .income { font-size: 14px; color: #a2a8d3; margin-top: 4px; }
+
+    .top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .money {
+      font-size: 28px;
+      font-weight: 800;
+      color: #ffd166;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+    }
+
+    .bricks-badge {
+      font-size: 13px;
+      font-weight: 700;
+      color: #ffe699;
+      background: rgba(255, 209, 102, 0.16);
+      border: 1px solid rgba(255, 209, 102, 0.45);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .sub-stats {
+      margin-top: 6px;
+      font-size: 13px;
+      color: #d8e6f3;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
     .controls {
-      display: flex; flex-direction: column; gap: 10px;
-      width: 100%; max-width: 400px; margin-bottom: 25px;
+      width: 100%;
+      max-width: 440px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+      z-index: 2;
     }
+
+    .controls .wide {
+      grid-column: span 2;
+    }
+
     button {
-      padding: 12px 16px; border: none; border-radius: 8px; font-size: 16px;
-      font-weight: bold; cursor: pointer; transition: 0.2s; color: #1a1a2e;
+      border: none;
+      border-radius: 10px;
+      padding: 11px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      color: #152033;
+      transition: transform 0.1s ease, filter 0.15s ease, opacity 0.2s ease;
+      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.25);
     }
-    button:disabled { opacity: 0.5; cursor: not-allowed; }
-    .btn-work { background: #ffd369; }
-    .btn-work:hover:not(:disabled) { background: #ffdf8e; }
-    .btn-build { background: #4ecca3; }
-    .btn-build:hover:not(:disabled) { background: #6fe3bd; }
-    .btn-upgrade { background: #3ec1d3; }
-    .btn-upgrade:hover:not(:disabled) { background: #63d1e0; }
-    .tower-container {
-      width: 220px; display: flex; flex-direction: column-reverse;
-      align-items: center; border-bottom: 8px solid #555; padding-top: 20px;
+
+    button:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.25);
     }
+
+    button:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .btn-work {
+      background: #ffd166;
+      font-size: 16px;
+      padding: 13px 16px;
+    }
+
+    .btn-build {
+      background: #06d6a0;
+    }
+
+    .btn-upgrade {
+      background: #4cc9f0;
+    }
+
+    .btn-boost {
+      background: #f78c6b;
+      color: #fff;
+    }
+
+    .btn-prestige {
+      background: #f4a261;
+    }
+
+    .btn-reset {
+      background: rgba(255, 255, 255, 0.16);
+      color: #eef4fa;
+      box-shadow: none;
+      font-size: 12px;
+      padding: 8px 10px;
+    }
+
+    .scene {
+      width: 100%;
+      max-width: 440px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      position: relative;
+      padding-top: 36px;
+      min-height: 360px;
+    }
+
+    .crane {
+      width: 190px;
+      height: 28px;
+      position: relative;
+      margin-bottom: 2px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      animation: craneFloat 2.4s ease-in-out infinite;
+    }
+
+    .crane-arm {
+      width: 185px;
+      height: 6px;
+      background: #e63946;
+      border-radius: 3px;
+      position: relative;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.25);
+    }
+
+    .crane-cable {
+      position: absolute;
+      right: 34px;
+      top: 6px;
+      width: 2px;
+      height: 16px;
+      background: #2b2d42;
+    }
+
+    .crane-block {
+      position: absolute;
+      right: 26px;
+      top: 20px;
+      width: 18px;
+      height: 10px;
+      background: #d8c3a5;
+      border: 1px solid #8d7b68;
+    }
+
+    @keyframes craneFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-3px); }
+    }
+
+    .tower {
+      width: 176px;
+      display: flex;
+      flex-direction: column-reverse;
+      align-items: center;
+      position: relative;
+    }
+
     .floor {
-      width: 180px; height: 42px; background: #0f3460; border: 2px solid #e94560;
-      margin-bottom: 2px; display: flex; align-items: center; justify-content: space-around;
-      border-radius: 4px; animation: popIn 0.25s ease-out;
+      width: 164px;
+      height: 44px;
+      background: linear-gradient(180deg, #cbb596 0%, #b39b7d 100%);
+      border-left: 3px solid #8f795d;
+      border-right: 3px solid #8f795d;
+      border-top: 2px solid #dfd0b8;
+      border-bottom: 2px solid #7a664d;
+      display: flex;
+      align-items: center;
+      justify-content: space-evenly;
+      position: relative;
+      animation: dropFloor 0.22s ease-out;
     }
-    .window { width: 18px; height: 22px; background: #ffd369; border-radius: 2px; }
-    @keyframes popIn {
-      from { transform: scale(0.8); opacity: 0; }
-      to { transform: scale(1); opacity: 1; }
+
+    .floor::before {
+      content: "";
+      position: absolute;
+      top: 4px;
+      left: 6px;
+      right: 6px;
+      height: 2px;
+      background: rgba(255, 255, 255, 0.25);
+    }
+
+    .window {
+      width: 18px;
+      height: 24px;
+      background: #2b3a4a;
+      border: 2px solid #7d684f;
+      border-top-left-radius: 9px;
+      border-top-right-radius: 9px;
+      box-shadow: inset 0 0 4px rgba(0, 0, 0, 0.5);
+    }
+
+    .window.lit {
+      background: #ffe066;
+      box-shadow: 0 0 8px rgba(255, 224, 102, 0.7);
+    }
+
+    .foundation {
+      width: 210px;
+      height: 22px;
+      background: linear-gradient(180deg, #6c757d 0%, #495057 100%);
+      border: 2px solid #343a40;
+      border-radius: 4px 4px 8px 8px;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35);
+    }
+
+    @keyframes dropFloor {
+      from {
+        transform: translateY(-16px) scale(0.95);
+        opacity: 0;
+      }
+      to {
+        transform: translateY(0) scale(1);
+        opacity: 1;
+      }
+    }
+
+    .hint {
+      margin-top: 8px;
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.85);
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+      text-align: center;
     }
   </style>
 </head>
 <body>
 
-  <div class="stats">
-    <div class="money">$<span id="money">10</span></div>
-    <div class="income">Доход: $<span id="income">0</span> / сек | Этажей: <span id="floorsCount">0</span></div>
+  <div class="panel">
+    <div class="top-row">
+      <div class="money">$<span id="money">10</span></div>
+      <div class="bricks-badge">🧱 Кирпичи: <span id="bricks">0</span> (+<span id="bricksBonus">0</span>%)</div>
+    </div>
+    <div class="sub-stats">
+      <span>Доход: <b>$<span id="income">0</span>/с</b></span>
+      <span>Этажей: <b><span id="floorsCount">0</span></b></span>
+      <span>Скорость: <b>x<span id="speedMult">1.0</span></b></span>
+    </div>
   </div>
 
   <div class="controls">
-    <button class="btn-work" id="workBtn">Заработать вручную (+$<span id="clickPower">1</span>)</button>
-    <button class="btn-build" id="buildBtn">Построить этаж ($<span id="floorCost">10</span>)</button>
-    <button class="btn-upgrade" id="upgradeBtn">Улучшить доход этажей x1.5 ($<span id="upgradeCost">50</span>)</button>
+    <button class="btn-work wide" id="workBtn">🔨 Строить / Заработать (+$<span id="clickPower">1</span>)</button>
+    <button class="btn-build" id="buildBtn">🧱 Этаж ($<span id="floorCost">10</span>)</button>
+    <button class="btn-upgrade" id="upgradeBtn">📈 Доход x1.5 ($<span id="upgradeCost">50</span>)</button>
+    <button class="btn-boost" id="boostBtn">⚡ Ускорение x2 (<span id="boostLabel">Готово</span>)</button>
+    <button class="btn-prestige" id="prestigeBtn">✨ Престиж (+<span id="prestigeGain">0</span> 🧱)</button>
+    <button class="btn-reset wide" id="resetBtn">Сбросить сохранение</button>
   </div>
 
-  <div class="tower-container" id="tower"></div>
+  <div class="scene">
+    <div class="crane" id="crane">
+      <div class="crane-arm">
+        <div class="crane-cable"></div>
+        <div class="crane-block"></div>
+      </div>
+    </div>
+    <div class="tower" id="tower"></div>
+    <div class="foundation"></div>
+    <div class="hint" id="hint">Показываются верхние 25 этажей. Достигни 10+ этажей для первого престижа!</div>
+  </div>
 
   <script>
-    // Состояние игры
-    let state = {
+    const SAVE_KEY = 'idleTowerBuilderSave_v2';
+
+    const defaultState = {
       money: 10,
       floors: 0,
       floorCost: 10,
       baseIncome: 2,
       multiplier: 1,
       upgradeCost: 50,
-      clickPower: 1
+      clickPower: 1,
+      bricks: 0,
+      boostEndTime: 0,
+      boostCooldownEnd: 0
     };
 
-    // Загрузка сохранения
-    const saved = localStorage.getItem('idleTowerSave');
-    if (saved) state = { ...state, ...JSON.parse(saved) };
+    let state = { ...defaultState };
+
+    const saved = localStorage.getItem(SAVE_KEY);
+    if (saved) {
+      try {
+        state = { ...defaultState, ...JSON.parse(saved) };
+      } catch (e) {
+        console.warn('Ошибка чтения сохранения', e);
+      }
+    }
 
     const el = {
       money: document.getElementById('money'),
+      bricks: document.getElementById('bricks'),
+      bricksBonus: document.getElementById('bricksBonus'),
       income: document.getElementById('income'),
       floorsCount: document.getElementById('floorsCount'),
+      speedMult: document.getElementById('speedMult'),
       clickPower: document.getElementById('clickPower'),
       floorCost: document.getElementById('floorCost'),
       upgradeCost: document.getElementById('upgradeCost'),
+      boostLabel: document.getElementById('boostLabel'),
+      prestigeGain: document.getElementById('prestigeGain'),
       workBtn: document.getElementById('workBtn'),
       buildBtn: document.getElementById('buildBtn'),
       upgradeBtn: document.getElementById('upgradeBtn'),
-      tower: document.getElementById('tower')
+      boostBtn: document.getElementById('boostBtn'),
+      prestigeBtn: document.getElementById('prestigeBtn'),
+      resetBtn: document.getElementById('resetBtn'),
+      tower: document.getElementById('tower'),
+      hint: document.getElementById('hint')
     };
 
+    function formatNumber(num) {
+      if (!Number.isFinite(num)) return '∞';
+      if (num < 1000) return Math.floor(num).toString();
+      const suffixes = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'Oc', 'No', 'Dc'];
+      const tier = Math.min(suffixes.length - 1, Math.floor(Math.log10(num) / 3));
+      const scale = Math.pow(10, tier * 3);
+      const scaled = num / scale;
+      return scaled.toFixed(scaled >= 100 ? 0 : scaled >= 10 ? 1 : 2) + suffixes[tier];
+    }
+
+    function getPrestigeMultiplier() {
+      return 1 + state.bricks * 0.15;
+    }
+
+    function getSpeedMultiplier() {
+      const now = Date.now();
+      return now < state.boostEndTime ? 2 : 1;
+    }
+
     function getIncomePerSec() {
-      return Math.floor(state.floors * state.baseIncome * state.multiplier);
+      return state.floors * state.baseIncome * state.multiplier * getPrestigeMultiplier() * getSpeedMultiplier();
+    }
+
+    function getClickGain() {
+      return state.clickPower * getPrestigeMultiplier() * getSpeedMultiplier();
+    }
+
+    function getPrestigeBricksGain() {
+      if (state.floors < 10) return 0;
+      return Math.floor(Math.pow(state.floors - 8, 1.25));
+    }
+
+    function updateSkyByHeight() {
+      // Плавно меняем небо с ростом этажей (0 -> день, 25 -> закат, 50+ -> космос)
+      const t = Math.min(1, state.floors / 50);
+      const lerp = (a, b) => Math.round(a + (b - a) * t);
+
+      const topR = lerp(78, 11);
+      const topG = lerp(168, 19);
+      const topB = lerp(222, 43);
+
+      const botR = lerp(184, 28);
+      const botG = lerp(225, 37);
+      const botB = lerp(255, 65);
+
+      document.documentElement.style.setProperty('--sky-top', `rgb(${topR}, ${topG}, ${topB})`);
+      document.documentElement.style.setProperty('--sky-bottom', `rgb(${botR}, ${botG}, ${botB})`);
     }
 
     function renderTower() {
       el.tower.innerHTML = '';
-      // Отрисовываем до 30 последних этажей, чтобы не перегружать страницу
-      const visibleFloors = Math.min(state.floors, 30);
-      for (let i = 0; i < visibleFloors; i++) {
+      const visibleCount = Math.min(state.floors, 25);
+      const isEvening = state.floors >= 20;
+
+      for (let i = 0; i < visibleCount; i++) {
         const floor = document.createElement('div');
         floor.className = 'floor';
-        floor.innerHTML = '<div class="window"></div><div class="window"></div><div class="window"></div>';
+        const litClass = isEvening ? ' lit' : '';
+        floor.innerHTML = `
+          <div class="window${litClass}"></div>
+          <div class="window${litClass}"></div>
+          <div class="window${litClass}"></div>
+        `;
         el.tower.appendChild(floor);
       }
+
+      updateSkyByHeight();
     }
 
     function updateUI() {
-      el.money.textContent = Math.floor(state.money);
-      el.income.textContent = getIncomePerSec();
-      el.floorsCount.textContent = state.floors;
-      el.clickPower.textContent = state.clickPower;
-      el.floorCost.textContent = state.floorCost;
-      el.upgradeCost.textContent = state.upgradeCost;
+      const now = Date.now();
+      const speed = getSpeedMultiplier();
+      const prestigeGain = getPrestigeBricksGain();
+
+      el.money.textContent = formatNumber(state.money);
+      el.bricks.textContent = formatNumber(state.bricks);
+      el.bricksBonus.textContent = state.bricks * 15;
+      el.income.textContent = formatNumber(getIncomePerSec());
+      el.floorsCount.textContent = formatNumber(state.floors);
+      el.speedMult.textContent = speed.toFixed(1);
+      el.clickPower.textContent = formatNumber(getClickGain());
+      el.floorCost.textContent = formatNumber(state.floorCost);
+      el.upgradeCost.textContent = formatNumber(state.upgradeCost);
+      el.prestigeGain.textContent = formatNumber(prestigeGain);
 
       el.buildBtn.disabled = state.money < state.floorCost;
       el.upgradeBtn.disabled = state.money < state.upgradeCost;
+      el.prestigeBtn.disabled = prestigeGain <= 0;
+
+      if (now < state.boostEndTime) {
+        const left = Math.ceil((state.boostEndTime - now) / 1000);
+        el.boostLabel.textContent = `Активно ${left}с`;
+        el.boostBtn.disabled = true;
+      } else if (now < state.boostCooldownEnd) {
+        const cd = Math.ceil((state.boostCooldownEnd - now) / 1000);
+        el.boostLabel.textContent = `Перезарядка ${cd}с`;
+        el.boostBtn.disabled = true;
+      } else {
+        el.boostLabel.textContent = '20с • Готово';
+        el.boostBtn.disabled = false;
+      }
+
+      el.hint.textContent = state.floors > 25
+        ? `Показаны верхние 25 из ${state.floors} этажей. Доступно к получению при престиже: +${prestigeGain} 🧱`
+        : 'Строй этажи, включай ускорение x2 и копи золотые кирпичи для престижа!';
     }
 
-    // События кнопок
     el.workBtn.addEventListener('click', () => {
-      state.money += state.clickPower;
+      state.money += getClickGain();
       updateUI();
     });
 
     el.buildBtn.addEventListener('click', () => {
       if (state.money >= state.floorCost) {
         state.money -= state.floorCost;
-        state.floors++;
-        state.floorCost = Math.floor(state.floorCost * 1.35);
+        state.floors += 1;
+        state.floorCost = Math.ceil(state.floorCost * 1.35);
         renderTower();
         updateUI();
       }
@@ -139,22 +486,55 @@
     el.upgradeBtn.addEventListener('click', () => {
       if (state.money >= state.upgradeCost) {
         state.money -= state.upgradeCost;
-        state.multiplier = +(state.multiplier * 1.5).toFixed(2);
-        state.upgradeCost = Math.floor(state.upgradeCost * 2.2);
-        state.clickPower = Math.ceil(state.clickPower * 1.5);
+        state.multiplier = +(state.multiplier * 1.5).toFixed(3);
+        state.upgradeCost = Math.ceil(state.upgradeCost * 2.15);
+        state.clickPower = Math.ceil(state.clickPower * 1.45);
         updateUI();
       }
     });
 
-    // Игровой цикл (10 тиков в секунду для плавности)
+    el.boostBtn.addEventListener('click', () => {
+      const now = Date.now();
+      if (now >= state.boostCooldownEnd) {
+        state.boostEndTime = now + 20000;
+        state.boostCooldownEnd = now + 50000;
+        updateUI();
+      }
+    });
+
+    el.prestigeBtn.addEventListener('click', () => {
+      const gain = getPrestigeBricksGain();
+      if (gain <= 0) return;
+
+      const currentBricks = state.bricks + gain;
+      const currentCooldown = state.boostCooldownEnd;
+
+      state = {
+        ...defaultState,
+        bricks: currentBricks,
+        boostCooldownEnd: currentCooldown
+      };
+
+      localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+      renderTower();
+      updateUI();
+    });
+
+    el.resetBtn.addEventListener('click', () => {
+      if (!confirm('Точно сбросить весь прогресс, включая кирпичи?')) return;
+      state = { ...defaultState };
+      localStorage.removeItem(SAVE_KEY);
+      renderTower();
+      updateUI();
+    });
+
     setInterval(() => {
       state.money += getIncomePerSec() / 10;
       updateUI();
     }, 100);
 
-    // Автосохранение каждые 3 секунды
     setInterval(() => {
-      localStorage.setItem('idleTowerSave', JSON.stringify(state));
+      localStorage.setItem(SAVE_KEY, JSON.stringify(state));
     }, 3000);
 
     renderTower();
